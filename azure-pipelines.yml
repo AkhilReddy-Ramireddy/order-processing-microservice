@@ -1,0 +1,36 @@
+trigger:
+- main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  imageRepository: 'orderprocessing'
+  tag: '$(Build.BuildId)'
+
+stages:
+- stage: Build
+  jobs:
+  - job: Build
+    steps:
+    - task: UseDotNet@2
+      inputs:
+        packageType: 'sdk'
+        version: '7.x'
+
+    - script: |
+        dotnet build OrderProcessing.sln -c Release
+      displayName: 'dotnet build'
+
+    - script: |
+        dotnet publish src/OrderProcessing.Api -c Release -o $(Build.ArtifactStagingDirectory)/api
+        dotnet publish src/OrderProcessing.Worker -c Release -o $(Build.ArtifactStagingDirectory)/worker
+      displayName: 'dotnet publish'
+
+    - task: PublishBuildArtifacts@1
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+        ArtifactName: 'drop'
+
+# Deployment stage would push images to ACR and update AKS manifests.
+# Add service connections and secrets (ACR name, AKS subscription, kubeconfig) before enabling deployment.
